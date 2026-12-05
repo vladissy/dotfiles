@@ -1,0 +1,100 @@
+{
+  "bar": {
+    "background": "glassy",
+    "layout": {
+      "center": [
+        {
+          "format": "dddd HH:mm",
+          "formatAlt": "d MMMM 'W'ww yyyy",
+          "id": "omarchy.clock",
+          "verticalFormat": "HH\n—\nmm"
+        }
+      ],
+      "centerBegin": [
+        {
+          "id": "omarchy.indicators"
+        }
+      ],
+      "centerEnd": [
+        {
+          "cities": [
+            {
+              "name": "Chisinau",
+              "zone": "Europe/Chisinau"
+            },
+            {
+              "lat": 44.80401,
+              "lon": 20.46513,
+              "name": "Belgrade",
+              "region": "Central Serbia, RS",
+              "zone": "Europe/Belgrade"
+            }
+          ],
+          "id": "omarchy.elsewhen"
+        },
+        {
+          "id": "omarchy.weather"
+        },
+        {
+          "id": "omarchy.system-update"
+        }
+      ],
+      "left": [
+        {
+          "id": "omarchy.menu"
+        },
+        {
+          "id": "omarchy.workspaces"
+        }
+      ],
+      "right": [
+        {
+          "id": "omarchy.tray"
+        },
+        {
+          "id": "omarchy.keyboard-layout"
+        },
+        {
+          "id": "omarchy.agents"
+        },
+        {
+          "id": "omarchy.bluetooth"
+        },
+        {
+          "id": "omarchy.network"
+        },
+        {
+          "id": "omarchy.audio"
+        },
+        {
+          "id": "omarchy.monitor"
+        },
+        {
+          "id": "omarchy.power"
+        }
+      ],
+      "tray": [
+        {
+          "id": "superwhisper.panel"
+        }
+      ]
+    },
+    "position": "top"
+  },
+  "dock": {
+    "pinned": [
+      "microsoft-edge",
+      "foot",
+      "com.microsoft.VSCode",
+      "msedge-gdfaincndogidkdcdkhapmbffkckdkhn-Default",
+      "org.telegram"
+    ],
+    "position": "bottom"
+  },
+  "idle": {
+    "lock": 1800,
+    "screensaver": 1800
+  },
+  "plugins": [],
+  "version": 1
+}
