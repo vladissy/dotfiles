@@ -14,8 +14,13 @@ hl.config({
     touchpad = {
       natural_scroll = true,
     },
+    sensitivity = 0.4,
+    accel_profile = "flat",
   },
 })
+
+-- Touchpad gestures: 3-finger horizontal swipe to switch workspaces (like Windows)
+hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
 
 -- Keyboard layout and options.
 -- See https://wiki.hypr.land/Configuring/Basics/Variables/#input
