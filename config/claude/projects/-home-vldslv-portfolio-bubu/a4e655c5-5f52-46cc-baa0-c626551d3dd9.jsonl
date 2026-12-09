@@ -1,0 +1,4 @@
+{"type":"mode","mode":"normal","sessionId":"a4e655c5-5f52-46cc-baa0-c626551d3dd9"}
+{"type":"permission-mode","permissionMode":"auto","sessionId":"a4e655c5-5f52-46cc-baa0-c626551d3dd9"}
+{"parentUuid":null,"isSidechain":false,"type":"system","subtype":"informational","content":"Unknown command: /resue. Did you mean /resume?","isMeta":false,"timestamp":"2026-12-06T11:54:26.010Z","uuid":"c877d535-e852-494d-bca0-3cf68eb1dd40","level":"warning","userType":"external","entrypoint":"cli","cwd":"/home/vldslv/portfolio/bubu","sessionId":"a4e655c5-5f52-46cc-baa0-c626551d3dd9","version":"2.1.337","gitBranch":"main"}
+{"type":"cost-state","sessionId":"a4e655c5-5f52-46cc-baa0-c626551d3dd9","totalCostUSD":0,"totalAPIDuration":0,"totalAPIDurationWithoutRetries":0,"totalToolDuration":0,"totalLinesAdded":0,"totalLinesRemoved":0,"totalDuration":18843,"startTime":1796558057264,"modelUsage":{},"hasUnknownModelCost":false}

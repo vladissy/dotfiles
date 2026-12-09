@@ -35,6 +35,8 @@ case "$TARGET" in
     for f in preferences.json shortcuts.lua shortcuts.active.json hypr-block.lua; do
       [ -f config/superwhisper/$f ] && cp config/superwhisper/$f ~/.config/superwhisper/
     done
+    # --- Claude Code ---
+    [ -d config/claude ] && rsync -a config/claude/ ~/.claude/
     if [ -d local-bin ]; then
       mkdir -p ~/.local/bin
       cp local-bin/* ~/.local/bin/ 2>/dev/null || true

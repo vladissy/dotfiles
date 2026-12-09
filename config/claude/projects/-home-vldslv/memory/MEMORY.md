@@ -1,0 +1,3 @@
+- [HP Victus 16-e0xxx, оптимизация батареи](hardware-hp-victus.md) — NVIDIA залипает после сна; проверять runtime_status, не nvidia-smi
+- [Hyprland-конфиг с Gemini](hypr-gemini-config.md) — обновления Omarchy сбрасывают ~/.config/hypr/*.lua; восстанавливать из *.bak.<timestamp>
+- [Dotfiles бэкап-репо](dotfiles-backup-repo.md) — ~/dotfiles ↔ приватный vladissy/dotfiles; sync.sh/restore.sh; idle=1800с

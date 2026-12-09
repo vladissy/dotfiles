@@ -32,6 +32,10 @@ for f in preferences.json shortcuts.lua shortcuts.active.json hypr-block.lua; do
   [ -f ~/.config/superwhisper/$f ] && cp ~/.config/superwhisper/$f config/superwhisper/
 done
 
+# --- Claude Code (агенты, настройки, темы, память) ---
+mkdir -p config/claude
+rsync -a --delete --exclude='cache' --exclude='history.jsonl' --exclude='sessions' --exclude='session-env' --exclude='backups' --exclude='file-history' --exclude='paste-cache' --exclude='shell-snapshots' --exclude='telemetry' --exclude='plugins' ~/.claude/ config/claude/
+
 # --- Пользовательские скрипты из ~/.local/bin (только текстовые/мелкие скрипты, без бинарников) ---
 mkdir -p local-bin
 find local-bin -mindepth 1 -delete

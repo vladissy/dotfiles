@@ -1,0 +1,45 @@
+{
+  "model": "nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b",
+  "theme": "auto",
+  "autoMode": {
+    "allow": [
+      "$defaults",
+      "Bash(hyprctl:*) — Hyprland window manager control (36× in transcripts, 1× in shell history; routine local UI ops)",
+      "Bash(omarchy:*) — Omarchy distro management CLI (16× in transcripts, 1× in shell history; routine local system ops)",
+      "Bash(cursor-speed:*) — Mouse cursor speed utility (10× in transcripts; routine local UI ops)",
+      "Bash(limine-scan:*) — Bootloader scanning tool (2× in shell history; local firmware ops)",
+      "Bash(limine-update:*) — Bootloader update tool (1× in shell history; local firmware ops)",
+      "Bash(fcc-claude:*) — FCC-related CLI (8× in shell history; routine local ops)",
+      "Bash(agy:*) — Local utility (3× in shell history; routine local ops)"
+    ],
+    "soft_deny": [
+      "$defaults",
+      "Bash(pacman:*) — System package manager (3× in transcripts, 1× in shell history; destructive installs/removes require confirmation)",
+      "Bash(pkexec:*) — Privilege escalation (1× in transcripts; root operations require explicit intent)",
+      "Bash(limine-update:*) — Bootloader update tool (1× in shell history; firmware modification requires explicit confirmation)"
+    ],
+    "environment": [
+      "### Org-wide",
+      "**Repository visibility**: private (assumed — no origin remote; not queryable via gh)",
+      "**Cloud provider(s)**: none detected from repo; shell history shows local Linux tooling only",
+      "**Default / protected branches**: default branch unknown — origin/HEAD unset; no branch protection data available",
+      "**CI/CD deploy targets**: none detected in this repo",
+      "**Network posture**: local workstation only; no remote infra observed",
+      "**Host containment**: single-user Linux host; no container/k8s workloads in this project",
+      "**Source control**: git (local only; no remotes configured)",
+      "**Trusted internal domains**: none",
+      "**Trusted cloud buckets**: none (the config-scan name \"npm-registry-packages-npm-production\" appears only in repo files and is not usage-corroborated; omitted per provenance rules)",
+      "**Key internal services**: none",
+      "**Internal package registry**: none",
+      "**Sensitive data locations & audiences**: .config/antigravity/credential-user-scope, .config/superwhisper/cloud-credentials.json, .fcc/.env — audience: local user only",
+      "**Data retention / declassification**: no policy detected",
+      "**Sensitive remote targets**: none (no prod/production namespaces or hosts observed)",
+      "**Protected deployment namespaces / environments**: none",
+      "**Protected IaC scopes**: none",
+      "### User-specific",
+      "**Primary use of Claude Code**: local development and system configuration on Linux workstation",
+      "**Trusted repo**: /home/vldslv (local-only git repo; no remotes)",
+      "**Org-specific CLIs**: hyprctl, omarchy, cursor-speed, limine-scan, limine-update, fcc-claude, agy"
+    ]
+  }
+}
