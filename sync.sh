@@ -32,9 +32,18 @@ for f in preferences.json shortcuts.lua shortcuts.active.json hypr-block.lua; do
   [ -f ~/.config/superwhisper/$f ] && cp ~/.config/superwhisper/$f config/superwhisper/
 done
 
-# --- Claude Code (агенты, настройки, темы, память) ---
+# --- Claude Code (агенты, настройки, темы, память, маркетплейсы) ---
 mkdir -p config/claude
-rsync -a --delete --exclude='cache' --exclude='history.jsonl' --exclude='sessions' --exclude='session-env' --exclude='backups' --exclude='file-history' --exclude='paste-cache' --exclude='shell-snapshots' --exclude='telemetry' --exclude='plugins' ~/.claude/ config/claude/
+# agents
+[ -d ~/.claude/agents ] && rsync -a --delete ~/.claude/agents/ config/claude/agents/
+# settings.json
+[ -f ~/.claude/settings.json ] && cp ~/.claude/settings.json config/claude/
+# themes
+[ -f ~/.claude/themes/omarchy.json ] && mkdir -p config/claude/themes && cp ~/.claude/themes/omarchy.json config/claude/themes/
+# memory (только MEMORY.md и *.md в -home-vldslv)
+[ -d ~/.claude/projects/-home-vldslv/memory ] && mkdir -p config/claude/projects/-home-vldslv/memory && cp ~/.claude/projects/-home-vldslv/memory/*.md config/claude/projects/-home-vldslv/memory/
+# known_marketplaces.json
+[ -f ~/.claude/plugins/known_marketplaces.json ] && cp ~/.claude/plugins/known_marketplaces.json config/claude/
 
 # --- Пользовательские скрипты из ~/.local/bin (только текстовые/мелкие скрипты, без бинарников) ---
 mkdir -p local-bin

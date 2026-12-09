@@ -1,1 +1,0 @@
-{"agentType":"dev-builder","isBuiltIn":false,"launchedWithDefaults":true,"description":"Build auto service website","toolUseId":"call-38aacf65-6de5-40cd-a9cd-61a1ac3a84b5","spawnDepth":1,"requestShape":"background","requestNonInteractive":true,"model":"claude-sonnet-5-5","modelNotNamed":true,"pickedEffortModel":"nvidia_nim/nvidia/nemotron-3-ultra-550b-a55b"}
