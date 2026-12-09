@@ -1,0 +1,35 @@
+#!/bin/bash
+set -euo pipefail
+
+STATE_FILE="/run/omarchy-eco-12w.active"
+active=0
+[[ -f "$STATE_FILE" ]] && active=1
+
+watts=$(awk '{printf "%.1f", $1/1000000}' /sys/class/power_supply/BAT0/power_now 2>/dev/null || echo "0.0")
+status=$(cat /sys/class/power_supply/BAT0/status 2>/dev/null || echo "Unknown")
+
+online_cores=0
+for cpu in /sys/devices/system/cpu/cpu[0-9]*; do
+  if [[ -f "$cpu/online" ]]; then
+    [[ "$(<"$cpu/online")" == "1" ]] && ((online_cores++)) || true
+  else
+    ((online_cores++)) || true
+  fi
+done
+
+max_mhz=$(awk '{printf "%d", $1/1000}' /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq 2>/dev/null || echo "0")
+boost=$(cat /sys/devices/system/cpu/cpufreq/boost 2>/dev/null || echo "?")
+profile=$(cat /sys/firmware/acpi/platform_profile 2>/dev/null || echo "?")
+
+abm="0"
+for p in /sys/class/drm/card*-eDP-*/amdgpu/panel_power_savings; do
+  [[ -r "$p" ]] && abm=$(<"$p") && break
+done
+
+dpm="auto"
+for p in /sys/bus/pci/drivers/amdgpu/*/power_dpm_force_performance_level; do
+  [[ -r "$p" ]] && dpm=$(<"$p") && break
+done
+
+printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+  "$active" "$watts" "$status" "$online_cores" "$max_mhz" "$boost" "$profile" "$abm" "$dpm"

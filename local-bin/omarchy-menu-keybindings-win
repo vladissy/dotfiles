@@ -1,0 +1,56 @@
+#!/bin/bash
+# Wrapper around omarchy-menu-keybindings that displays WIN instead of SUPER.
+
+set -euo pipefail
+
+transform_stream() {
+  local map_file="${1:-}"
+  awk -v map_file="$map_file" '
+    {
+      orig = $0
+      idx = index(orig, " → ")
+      if (idx > 0) {
+        chord = substr(orig, 1, idx - 1)
+        rest = substr(orig, idx)
+        gsub(/ +$/, "", chord)
+        gsub(/\<SUPER\>/, "WIN", chord)
+        shown = sprintf("%-35s%s", chord, rest)
+      } else {
+        shown = orig
+      }
+      print shown
+      if (map_file != "") {
+        printf "%s\t%s\n", shown, orig >> map_file
+      }
+    }
+  '
+}
+
+if [[ $(basename "$0") == "omarchy-menu-select" ]]; then
+  map_file="${OMARCHY_KEYBINDINGS_MAP_FILE:?}"
+  transformed_input=$(mktemp)
+  trap 'rm -f "$transformed_input"' EXIT
+
+  transform_stream "$map_file" >"$transformed_input"
+  if selected=$(/usr/share/omarchy/bin/omarchy-menu-select "$@" <"$transformed_input"); then
+    if [[ -n $selected ]]; then
+      awk -F '\t' -v sel="$selected" '$1 == sel { print $2; exit }' "$map_file"
+    fi
+  else
+    exit $?
+  fi
+  exit 0
+fi
+
+if [[ ${1:-} == "--print" || ${1:-} == "-p" ]]; then
+  /usr/share/omarchy/bin/omarchy-menu-keybindings "$@" | transform_stream
+  exit 0
+fi
+
+self=$(readlink -f "$0")
+tmp_dir=$(mktemp -d)
+trap 'rm -rf "$tmp_dir"' EXIT
+
+ln -s "$self" "$tmp_dir/omarchy-menu-select"
+OMARCHY_KEYBINDINGS_MAP_FILE="$tmp_dir/map.tsv" PATH="$tmp_dir:$PATH" \
+  /usr/share/omarchy/bin/omarchy-menu-keybindings "$@"

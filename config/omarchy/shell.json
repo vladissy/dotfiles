@@ -49,7 +49,11 @@
       ],
       "right": [
         {
-          "id": "omarchy.tray"
+          "hidden": [
+            "chrome_status_icon_1"
+          ],
+          "id": "omarchy.tray",
+          "pinned": []
         },
         {
           "id": "omarchy.keyboard-layout"
@@ -64,10 +68,16 @@
           "id": "omarchy.network"
         },
         {
+          "id": "omarchy.mv7plus"
+        },
+        {
           "id": "omarchy.audio"
         },
         {
           "id": "omarchy.monitor"
+        },
+        {
+          "id": "vldslv.eco12w"
         },
         {
           "id": "omarchy.power"
@@ -82,14 +92,12 @@
     "position": "top"
   },
   "dock": {
+    "background": "glassy",
     "pinned": [
-      "microsoft-edge",
-      "foot",
-      "com.microsoft.VSCode",
-      "msedge-gdfaincndogidkdcdkhapmbffkckdkhn-Default",
       "org.telegram"
     ],
-    "position": "bottom"
+    "position": "bottom",
+    "visibility": "hidden"
   },
   "idle": {
     "lock": 1800,

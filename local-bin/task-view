@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Windows-style Task View: a searchable list of every open window across
+# all workspaces. Picking one focuses it and jumps to its workspace.
+# Minimized windows are included — picking one restores it.
+
+set -euo pipefail
+
+tmp_disp=$(mktemp)
+tmp_addr=$(mktemp)
+trap 'rm -f "$tmp_disp" "$tmp_addr"' EXIT
+
+hyprctl -j clients | jq -r '
+  .[]
+  | select(.mapped == true)
+  | select(.workspace.id >= 1 or .workspace.name == "special:minimized")
+  | select(.class != "")
+  | [ (.workspace.id | tostring), .class, ((.title // "") | gsub("[\t\n]"; " ")), .address ]
+  | @tsv' \
+| sort -t$'\t' -k1,1n -k2,2 \
+| awk -F'\t' '{
+    ws = ($1 ~ /^-/) ? "—" : $1
+    printf "WS %s · %s — %s\n", ws, $2, $3 > "/dev/stderr"
+    print $4
+  }' > "$tmp_addr" 2> "$tmp_disp"
+
+(( $(wc -l < "$tmp_disp") > 0 )) || exit 0
+
+choice=$(rofi -dmenu -i -p "Все окна" \
+  -theme-str 'window { width: 45%; } listview { lines: 12; }' \
+  < "$tmp_disp") || exit 0
+
+line=$(grep -nxF -- "$choice" "$tmp_disp" | head -1 | cut -d: -f1) || exit 0
+addr=$(sed -n "${line}p" "$tmp_addr") || exit 0
+
+hyprctl dispatch focuswindow "address:${addr}" >/dev/null

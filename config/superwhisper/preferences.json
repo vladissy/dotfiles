@@ -1,12 +1,15 @@
 {
   "autoVocabCaptureEnabled": false,
   "cancelRecordingShortcut": "Escape",
+  "errorLoggingEnabled": false,
   "language": "en",
-  "launchAtLogin": true,
+  "launchAtLogin": false,
   "linux": {
     "asrBackend": "auto",
     "cleanupGpuLayers": 99,
+    "historyEnabled": false,
     "mousePushToTalkShortcut": "",
+    "saveRecordingAudio": false,
     "vocabularyBackend": "auto"
   },
   "p2t": false,

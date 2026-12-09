@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "vldslv.eco12w",
+  "name": "Eco 12W",
+  "version": "1.0.0",
+  "author": "vldslv",
+  "description": "One-way 8-12W Eco Mode button (resets only on reboot)",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Eco 12W",
+    "description": "One-way 8-12W Eco Mode button (resets only on reboot)",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

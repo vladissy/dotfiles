@@ -1,0 +1,107 @@
+#!/bin/bash
+set -euo pipefail
+
+export PATH="/home/vldslv/.local/bin:/usr/share/omarchy/bin:/usr/local/bin:/usr/bin:/bin"
+
+STATE_FILE="/run/omarchy-eco-12w.active"
+CONF_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/eco-12w.conf"
+APPLY_BIN="/usr/local/bin/omarchy-eco12w-apply"
+
+notify() {
+  if command -v omarchy-notification-send >/dev/null 2>&1; then
+    omarchy-notification-send "$1" "${2:-}" >/dev/null 2>&1 || true
+  fi
+}
+
+read_conf() {
+  local key="$1" default="$2" val=""
+  if [[ -f "$CONF_FILE" && ! -L "$CONF_FILE" ]]; then
+    val=$(awk -F= -v k="$key" '
+      /^[[:space:]]*#/ || /^[[:space:]]*$/ { next }
+      $1 == k {
+        sub(/^[^=]*=/, "")
+        gsub(/^[[:space:]]+|[[:space:]]+$/, "")
+        gsub(/^["'\'']|["'\'']$/, "")
+        print
+        exit
+      }
+    ' "$CONF_FILE" 2>/dev/null || true)
+  fi
+  printf '%s' "${val:-$default}"
+}
+
+if [[ -f "$STATE_FILE" ]]; then
+  watts=$(awk '{printf "%.1f", $1/1000000}' /sys/class/power_supply/BAT0/power_now 2>/dev/null || echo "?")
+  notify "Eco 8–12W уже активен (${watts}W)" "Режим зафиксирован до перезагрузки системы."
+  exit 0
+fi
+
+if [[ ! -x "$APPLY_BIN" ]]; then
+  notify "Eco 8–12W: ошибка" "Системный помощник $APPLY_BIN не найден."
+  exit 1
+fi
+
+# 1. Apply privileged kernel/sysfs power limits and create volatile latch /run/omarchy-eco-12w.active
+if command -v omarchy-shell >/dev/null 2>&1; then
+  omarchy-shell -q omarchy.polkit expect "$APPLY_BIN" "Enable 8-12W Eco Mode until reboot" >/dev/null 2>&1 || true
+fi
+
+if ! err_msg=$(pkexec "$APPLY_BIN" 2>&1); then
+  mkdir -p "${XDG_STATE_HOME:-$HOME/.local/state}/omarchy"
+  printf '%s: pkexec %s failed: %s\n' "$(date -Iseconds)" "$APPLY_BIN" "$err_msg" >>"${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/eco12w.log"
+  notify "Eco 8–12W отменён" "Не удалось применить системные лимиты питания."
+  exit 1
+fi
+
+# 2. Apply volatile user-session limits (never persisted to config/state files)
+DISPLAY_MODE=$(read_conf DISPLAY_MODE "1920x1080@60.03")
+BRIGHTNESS_PERCENT=$(read_conf BRIGHTNESS_PERCENT "25")
+HYPR_DISABLE_ANIMATIONS=$(read_conf HYPR_DISABLE_ANIMATIONS "1")
+HYPR_DISABLE_ROUNDING=$(read_conf HYPR_DISABLE_ROUNDING "1")
+WIFI_POWER_SAVE=$(read_conf WIFI_POWER_SAVE "1")
+BT_OFF_IF_IDLE=$(read_conf BT_OFF_IF_IDLE "1")
+
+if command -v powerprofilesctl >/dev/null 2>&1; then
+  powerprofilesctl set power-saver >/dev/null 2>&1 || true
+fi
+
+if command -v hyprctl >/dev/null 2>&1; then
+  if [[ "$DISPLAY_MODE" =~ ^[0-9]+x[0-9]+@[0-9]+(\.[0-9]+)?$ ]]; then
+    hyprctl keyword monitor "eDP-1,${DISPLAY_MODE},auto,1" >/dev/null 2>&1 || true
+  fi
+  hyprctl keyword misc:vrr 0 >/dev/null 2>&1 || true
+  if [[ "$HYPR_DISABLE_ANIMATIONS" == "1" ]]; then
+    hyprctl keyword animations:enabled false >/dev/null 2>&1 || true
+  fi
+  if [[ "$HYPR_DISABLE_ROUNDING" == "1" ]]; then
+    hyprctl keyword decoration:rounding 0 >/dev/null 2>&1 || true
+  fi
+  hyprctl keyword decoration:blur:enabled false >/dev/null 2>&1 || true
+  hyprctl keyword decoration:shadow:enabled false >/dev/null 2>&1 || true
+fi
+
+if command -v brightnessctl >/dev/null 2>&1 && [[ "$BRIGHTNESS_PERCENT" =~ ^[0-9]+$ ]]; then
+  (( BRIGHTNESS_PERCENT < 5 )) && BRIGHTNESS_PERCENT=5
+  (( BRIGHTNESS_PERCENT > 100 )) && BRIGHTNESS_PERCENT=100
+  cur_pct=$(brightnessctl -m 2>/dev/null | awk -F, '{gsub(/%/,"",$4); print $4+0}' || echo 100)
+  if (( cur_pct > BRIGHTNESS_PERCENT )); then
+    brightnessctl -q set "${BRIGHTNESS_PERCENT}%" >/dev/null 2>&1 || true
+  fi
+fi
+
+if [[ "$WIFI_POWER_SAVE" == "1" ]] && command -v iw >/dev/null 2>&1; then
+  for iface in $(iw dev 2>/dev/null | awk '$1=="Interface"{print $2}'); do
+    iw dev "$iface" set power_save on >/dev/null 2>&1 || true
+  done
+fi
+
+if [[ "$BT_OFF_IF_IDLE" == "1" ]] && command -v bluetoothctl >/dev/null 2>&1; then
+  connected=$(bluetoothctl devices Connected 2>/dev/null || true)
+  if [[ -z "$connected" ]]; then
+    bluetoothctl power off >/dev/null 2>&1 || true
+  fi
+fi
+
+sleep 0.5
+watts=$(awk '{printf "%.1f", $1/1000000}' /sys/class/power_supply/BAT0/power_now 2>/dev/null || echo "?")
+notify "Eco 8–12W включён (${watts}W)" "Активен до перезагрузки системы."

@@ -32,9 +32,29 @@ for f in preferences.json shortcuts.lua shortcuts.active.json hypr-block.lua; do
   [ -f ~/.config/superwhisper/$f ] && cp ~/.config/superwhisper/$f config/superwhisper/
 done
 
+# --- Пользовательские скрипты из ~/.local/bin (только текстовые/мелкие скрипты, без бинарников) ---
+mkdir -p local-bin
+find local-bin -mindepth 1 -delete
+if [ -d ~/.local/bin ]; then
+  while IFS= read -r -d '' f; do
+    cp "$f" local-bin/
+  done < <(find ~/.local/bin -maxdepth 1 -type f -size -512k -print0)
+fi
+
+# --- Системные скрипты и polkit-политики ---
+mkdir -p system
+[ -f /usr/local/bin/omarchy-eco12w-apply ] && cp /usr/local/bin/omarchy-eco12w-apply system/omarchy-eco12w-apply
+[ -f /usr/share/polkit-1/actions/local.omarchy.eco12w.policy ] && cp /usr/share/polkit-1/actions/local.omarchy.eco12w.policy system/local.omarchy.eco12w.policy
+
+# --- Базовые dotfiles в $HOME ---
+mkdir -p home
+for f in .bashrc .bash_profile .XCompose .clang-format; do
+  [ -f "$HOME/$f" ] && cp "$HOME/$f" "home/${f#.}"
+done
+
 # --- Списки пакетов ---
-pacman -Qqe > packages-native.txt
-pacman -Qqm > packages-aur.txt
+pacman -Qqe > packages-native.txt || true
+pacman -Qqm > packages-aur.txt || true
 
 # --- Инфо о системе ---
 {
@@ -45,17 +65,15 @@ pacman -Qqm > packages-aur.txt
   echo "- Hyprland: $(hyprctl version | head -1)"
 } > system-info.txt
 
-# Safety: креды не должны попадать в репозиторий
-if find . -path ./.git -prune -o -name 'cloud-credentials*' -print | grep -q .; then
-  echo "ОШИБКА: найдены cloud-credentials — удали их перед коммитом!" >&2
+# Safety: креды и ключи не должны попадать в репозиторий
+if find . -path ./.git -prune -o \( -name 'cloud-credentials*' -o -name 'id_rsa*' -o -name 'id_ed25519*' -o -name '*.pem' -o -name '.env*' \) -print | grep -q .; then
+  echo "ОШИБКА: найдены потенциальные секреты — удали их перед коммитом!" >&2
   exit 1
 fi
 
 if [ -n "$(git status --porcelain)" ]; then
   git add -A
-  git commit -m "sync: обновление настроек ${1:-$(date +%F %H:%M)}
-
-Co-Authored-By: Claude Code <noreply@anthropic.com>"
+  git commit -m "sync: ${1:-обновление настроек $(date +%F\ %H:%M)}"
   echo "Закоммичено."
 else
   echo "Изменений нет."

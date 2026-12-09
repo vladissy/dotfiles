@@ -35,6 +35,21 @@ case "$TARGET" in
     for f in preferences.json shortcuts.lua shortcuts.active.json hypr-block.lua; do
       [ -f config/superwhisper/$f ] && cp config/superwhisper/$f ~/.config/superwhisper/
     done
+    if [ -d local-bin ]; then
+      mkdir -p ~/.local/bin
+      cp local-bin/* ~/.local/bin/ 2>/dev/null || true
+      chmod +x ~/.local/bin/* 2>/dev/null || true
+    fi
+    if [ -d home ]; then
+      for f in bashrc bash_profile XCompose clang-format; do
+        [ -f "home/$f" ] && cp "home/$f" "$HOME/.$f"
+      done
+    fi
+    if [ -f system/omarchy-eco12w-apply ] && [ -f system/local.omarchy.eco12w.policy ]; then
+      echo "Для установки системного Eco 12W помощника выполни:"
+      echo "  sudo install -o root -g root -m 0755 system/omarchy-eco12w-apply /usr/local/bin/omarchy-eco12w-apply"
+      echo "  sudo install -o root -g root -m 0644 system/local.omarchy.eco12w.policy /usr/share/polkit-1/actions/local.omarchy.eco12w.policy"
+    fi
     hyprctl reload 2>/dev/null || true
     omarchy restart shell 2>/dev/null || true
     ;;

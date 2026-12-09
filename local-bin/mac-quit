@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Cmd+Q: close every window of the focused app (quit the app), like macOS.
+# Super+W still closes just the focused window.
+
+set -euo pipefail
+
+cls=$(hyprctl -j activewindow | jq -r '.class // empty')
+[[ -n $cls ]] || exit 0
+
+hyprctl -j clients | jq -r --arg c "$cls" '
+  .[] | select(.class == $c) | .address' \
+| while IFS= read -r addr; do
+    [[ -n $addr ]] && hyprctl dispatch closewindow "address:${addr}" >/dev/null
+  done

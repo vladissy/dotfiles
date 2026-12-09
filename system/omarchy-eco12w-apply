@@ -1,0 +1,157 @@
+#!/bin/bash
+set -euo pipefail
+
+STATE_FILE="/run/omarchy-eco-12w.active"
+CONF_FILE="/home/vldslv/.config/omarchy/eco-12w.conf"
+
+# One-way latch until reboot: once active, never turn off in this boot session.
+if [[ -f "$STATE_FILE" ]]; then
+  exit 0
+fi
+
+read_conf() {
+  local key="$1" default="$2" val=""
+  if [[ -f "$CONF_FILE" && ! -L "$CONF_FILE" ]]; then
+    val=$(awk -F= -v k="$key" '
+      /^[[:space:]]*#/ || /^[[:space:]]*$/ { next }
+      $1 == k {
+        sub(/^[^=]*=/, "")
+        gsub(/^[[:space:]]+|[[:space:]]+$/, "")
+        gsub(/^["'\'']|["'\'']$/, "")
+        print
+        exit
+      }
+    ' "$CONF_FILE" 2>/dev/null || true)
+  fi
+  printf '%s' "${val:-$default}"
+}
+
+write_if_exists() {
+  local path="$1" value="$2"
+  if [[ -w "$path" ]]; then
+    printf '%s' "$value" >"$path" 2>/dev/null || true
+  fi
+}
+
+CPU_BOOST=$(read_conf CPU_BOOST "0")
+CPU_MAX_FREQ_KHZ=$(read_conf CPU_MAX_FREQ_KHZ "1300000")
+CPU_ONLINE_CORES=$(read_conf CPU_ONLINE_CORES "4")
+CPU_GOVERNOR=$(read_conf CPU_GOVERNOR "powersave")
+CPU_EPP=$(read_conf CPU_EPP "power")
+PLATFORM_PROFILE=$(read_conf PLATFORM_PROFILE "quiet")
+AMDGPU_DPM_LEVEL=$(read_conf AMDGPU_DPM_LEVEL "low")
+PANEL_ABM_LEVEL=$(read_conf PANEL_ABM_LEVEL "3")
+PCIE_ASPM_POLICY=$(read_conf PCIE_ASPM_POLICY "powersupersave")
+AUDIO_POWER_SAVE=$(read_conf AUDIO_POWER_SAVE "1")
+VM_LAPTOP_MODE=$(read_conf VM_LAPTOP_MODE "5")
+VM_DIRTY_WRITEBACK_CS=$(read_conf VM_DIRTY_WRITEBACK_CS "6000")
+
+# Validate and clamp all values strictly
+[[ "$CPU_BOOST" =~ ^[01]$ ]] || CPU_BOOST=0
+
+[[ "$CPU_MAX_FREQ_KHZ" =~ ^[0-9]+$ ]] || CPU_MAX_FREQ_KHZ=1300000
+if (( CPU_MAX_FREQ_KHZ < 403488 )); then CPU_MAX_FREQ_KHZ=403488; fi
+if (( CPU_MAX_FREQ_KHZ > 3201000 )); then CPU_MAX_FREQ_KHZ=3201000; fi
+
+[[ "$CPU_ONLINE_CORES" =~ ^[0-9]+$ ]] || CPU_ONLINE_CORES=4
+if (( CPU_ONLINE_CORES < 2 )); then CPU_ONLINE_CORES=2; fi
+if (( CPU_ONLINE_CORES > 8 )); then CPU_ONLINE_CORES=8; fi
+
+case "$CPU_GOVERNOR" in
+  powersave|performance) ;;
+  *) CPU_GOVERNOR="powersave" ;;
+esac
+
+case "$CPU_EPP" in
+  power|balance_power|balance_performance|performance|default) ;;
+  *) CPU_EPP="power" ;;
+esac
+
+case "$PLATFORM_PROFILE" in
+  quiet|cool|balanced|performance) ;;
+  *) PLATFORM_PROFILE="quiet" ;;
+esac
+
+case "$AMDGPU_DPM_LEVEL" in
+  low|auto|high|manual) ;;
+  *) AMDGPU_DPM_LEVEL="low" ;;
+esac
+
+[[ "$PANEL_ABM_LEVEL" =~ ^[0-4]$ ]] || PANEL_ABM_LEVEL=3
+
+case "$PCIE_ASPM_POLICY" in
+  default|performance|powersave|powersupersave) ;;
+  *) PCIE_ASPM_POLICY="powersupersave" ;;
+esac
+
+[[ "$AUDIO_POWER_SAVE" =~ ^[01]$ ]] || AUDIO_POWER_SAVE=1
+
+[[ "$VM_LAPTOP_MODE" =~ ^[0-5]$ ]] || VM_LAPTOP_MODE=5
+
+[[ "$VM_DIRTY_WRITEBACK_CS" =~ ^[0-9]+$ ]] || VM_DIRTY_WRITEBACK_CS=6000
+if (( VM_DIRTY_WRITEBACK_CS < 500 )); then VM_DIRTY_WRITEBACK_CS=500; fi
+if (( VM_DIRTY_WRITEBACK_CS > 60000 )); then VM_DIRTY_WRITEBACK_CS=60000; fi
+
+# 1. Disable CPU Turbo Boost
+write_if_exists /sys/devices/system/cpu/cpufreq/boost "$CPU_BOOST"
+
+# 2. Disable SMT and keep N physical cores online (cpu0, cpu2, cpu4, ...)
+write_if_exists /sys/devices/system/cpu/smt/control off
+core_idx=0
+for cpu_num in 0 2 4 6 8 10 12 14; do
+  online_file="/sys/devices/system/cpu/cpu${cpu_num}/online"
+  if [[ -w "$online_file" ]]; then
+    if (( core_idx < CPU_ONLINE_CORES )); then
+      printf '1' >"$online_file" 2>/dev/null || true
+    else
+      printf '0' >"$online_file" 2>/dev/null || true
+    fi
+  fi
+  core_idx=$((core_idx + 1))
+done
+
+# 3. Cap CPU frequency, governor, and EPP on all online CPUs
+for cpufreq in /sys/devices/system/cpu/cpu[0-9]*/cpufreq; do
+  [[ -d "$cpufreq" ]] || continue
+  write_if_exists "$cpufreq/scaling_governor" "$CPU_GOVERNOR"
+  write_if_exists "$cpufreq/energy_performance_preference" "$CPU_EPP"
+  write_if_exists "$cpufreq/scaling_max_freq" "$CPU_MAX_FREQ_KHZ"
+done
+
+# 4. Platform profile (quiet fans)
+write_if_exists /sys/firmware/acpi/platform_profile "$PLATFORM_PROFILE"
+
+# 5. AMDGPU low DPM + eDP Adaptive Backlight Management (ABM)
+shopt -s nullglob
+for dpm in /sys/bus/pci/drivers/amdgpu/*/power_dpm_force_performance_level; do
+  write_if_exists "$dpm" "$AMDGPU_DPM_LEVEL"
+done
+for abm in /sys/class/drm/card*-eDP-*/amdgpu/panel_power_savings; do
+  write_if_exists "$abm" "$PANEL_ABM_LEVEL"
+done
+shopt -u nullglob
+
+# 6. PCIe ASPM & PCI runtime power management
+write_if_exists /sys/module/pcie_aspm/parameters/policy "$PCIE_ASPM_POLICY"
+for dev in 0000:00:01.2 0000:00:02.1 0000:00:02.2 0000:00:02.3 \
+           0000:01:00.0 0000:01:00.1 0000:02:00.0 0000:03:00.0 0000:04:00.0; do
+  write_if_exists "/sys/bus/pci/devices/${dev}/power/control" auto
+done
+
+# 7. Audio power saving & VM/kernel tweaks
+write_if_exists /sys/module/snd_hda_intel/parameters/power_save "$AUDIO_POWER_SAVE"
+if [[ "$AUDIO_POWER_SAVE" == "1" ]]; then
+  write_if_exists /sys/module/snd_hda_intel/parameters/power_save_controller Y
+fi
+write_if_exists /proc/sys/kernel/nmi_watchdog 0
+write_if_exists /proc/sys/vm/laptop_mode "$VM_LAPTOP_MODE"
+write_if_exists /proc/sys/vm/dirty_writeback_centisecs "$VM_DIRTY_WRITEBACK_CS"
+
+# 8. Create volatile latch in /run (tmpfs, cleared automatically on reboot)
+umask 022
+{
+  printf 'enabled_at=%s\n' "$(date -Iseconds)"
+  printf 'cpu_cores=%s\n' "$CPU_ONLINE_CORES"
+  printf 'cpu_max_khz=%s\n' "$CPU_MAX_FREQ_KHZ"
+  printf 'abm=%s\n' "$PANEL_ABM_LEVEL"
+} >"$STATE_FILE"

@@ -1,4 +1,4 @@
-{
+{ "workbench.colorTheme": "Omarchy",
   "editor.tabSize": 2,
   "editor.insertSpaces": true,
   "editor.detectIndentation": false,
@@ -108,5 +108,6 @@
     "**/build-*/**": true,
     "**/CMakeFiles/**": true
   },
-  "security.workspace.trust.untrustedFiles": "open"
+  "security.workspace.trust.untrustedFiles": "open",
+  "files.autoSave": "afterDelay"
 }

@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Windows-style Alt+Tab: cycle windows in most-recently-used order.
+#
+# Usage: alt-tab [next|prev]
+#   next  focus the window used before the current one (default)
+#   prev  focus the window used after the current one
+#
+# Hold Alt and tap Tab repeatedly to walk back through the history,
+# just like on Windows. Spans all regular workspaces; minimized windows
+# are skipped until they are unminimized (the dock brings those back).
+
+set -euo pipefail
+
+dir="${1:-next}"
+
+history=$(hyprctl -j clients | jq -r '
+  .[]
+  | select(.workspace.id >= 1)
+  | select(.mapped == true)
+  | [.focusHistoryID, .address]
+  | @tsv' | sort -n)
+
+count=$(printf '%s\n' "$history" | grep -c . || true)
+(( count > 1 )) || exit 0
+
+current=$(hyprctl -j activewindow | jq -r '.address // empty' || true)
+
+case "$dir" in
+  next) shift_by=1 ;;
+  prev) shift_by=-1 ;;
+  *) echo "usage: alt-tab [next|prev]" >&2; exit 1 ;;
+esac
+
+if [[ -n $current ]]; then
+  # Walk relative to the focused window; fall back to the most recent
+  # entry if the focused window is not in the list (e.g. a layer surface).
+  idx=$(printf '%s\n' "$history" | awk -F'\t' -v cur="$current" '$2 == cur { print NR - 1; exit }' || true)
+  [[ -n $idx ]] || idx=0
+else
+  idx=0
+fi
+
+target=$(( (idx + shift_by + count) % count ))
+addr=$(printf '%s\n' "$history" | awk -F'\t' -v i="$target" 'NR == i + 1 { print $2; exit }')
+
+hyprctl dispatch focuswindow "address:${addr}" >/dev/null

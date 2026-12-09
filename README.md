@@ -8,7 +8,10 @@
 | Путь | Что это |
 |---|---|
 | `config/hypr/` | Конфиги Hyprland: биндинги, мониторы, input, autostart и т.д. |
-| `config/omarchy/` | `shell.json` (бар, виджеты, **idle/lock**), плагины, хуки, темы |
+| `config/omarchy/` | `shell.json` (бар, виджеты, **idle/lock**), `eco-12w.conf`, плагины (`vldslv.eco12w`), хуки, темы |
+| `local-bin/` | Пользовательские скрипты из `~/.local/bin` (`alt-tab`, `cursor-speed`, `omarchy-eco12w-*` и др.) |
+| `system/` | Системный Eco 12W помощник и polkit-политика |
+| `home/` | `.bashrc`, `.bash_profile`, `.XCompose`, `.clang-format` |
 | `config/alacritty` `foot` `kitty` `ghostty` | Конфиги терминалов |
 | `config/btop` `config/tmux` `config/fcitx5` | Прочие утилиты |
 | `config/autostart/` | Автозапуск приложений (XDG autostart) |

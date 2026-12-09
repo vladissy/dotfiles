@@ -1,0 +1,14 @@
+{
+  "tooltip.off": "Eco 8–12W: Off\nClick to lock max 8–12W until reboot",
+  "tooltip.activating": "Eco 8–12W: Enabling…",
+  "tooltip.on": "Eco 8–12W: Active (%1 W)\nTurns off only on system reboot",
+  "popup.title": "Eco 8–12W Mode",
+  "popup.locked": "Locked until system reboot",
+  "popup.power": "Battery draw: %1 W (%2)",
+  "popup.cpu": "CPU: %1 cores @ %2 MHz (boost %3)",
+  "popup.display": "Display: 60 Hz, ABM %1, GPU %2",
+  "popup.noDisable": "Turns off automatically only when the system reboots.",
+  "badge.watts": "%1W",
+  "boost.off": "off",
+  "boost.on": "on"
+}
